@@ -18,6 +18,10 @@ pnpm run compile
 
 Créer l'application : `pnpm run gulp vscode-win32-x64`, `vscode-darwin-arm64` ou `vscode-linux-x64`.
 
+### Compilation automatique
+
+Le workflow « Installeur Windows » (onglet Actions) compile l'application, teste l'installation et fournit `Etabli-Code-Setup-x.y.z.exe`. Lancez-le à la main, ou en poussant une étiquette `v*`.
+
 ## Ce qui change par rapport à Code - OSS
 
 - Nom, identifiants et dossiers de données propres : Établi cohabite avec un VS Code déjà installé.

@@ -1,0 +1,93 @@
+# Compile Établi pour Windows, l'installe sur la machine de test, puis met l'installeur à disposition.
+# Lancement : onglet Actions, « Installeur Windows », « Run workflow » ; ou en poussant une étiquette v1.2.3.
+name: Installeur Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      VSCODE_ARCH: x64
+      npm_config_arch: x64
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Autoriser les chemins longs
+        run: git config --system core.longpaths true
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Activer pnpm
+        run: corepack enable
+
+      - name: Installer les dépendances
+        run: |
+          foreach ($essai in 1..3) {
+            pnpm install --frozen-lockfile
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "Essai $essai échoué, nouvelle tentative"
+          }
+          exit 1
+
+      - name: Télécharger les extensions intégrées
+        run: |
+          New-Item -ItemType Directory -Force .build | Out-Null
+          node build/lib/builtInExtensions.ts
+
+      - name: Compiler l'application
+        run: |
+          $sdk = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          $env:PATH = "$($sdk.DirectoryName);$env:PATH"
+          pnpm run gulp vscode-win32-x64-min
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run gulp vscode-win32-x64-inno-updater
+          exit $LASTEXITCODE
+
+      - name: Créer l'installeur
+        run: |
+          pnpm run gulp vscode-win32-x64-user-setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $source = Get-ChildItem .build/win32-x64/user-setup/*.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force livraison | Out-Null
+          $cible = "livraison/Etabli-Code-Setup-$version.exe"
+          Copy-Item $source.FullName $cible
+          $h = (Get-FileHash $cible -Algorithm SHA256).Hash.ToLower()
+          "$h  $(Split-Path $cible -Leaf)" | Set-Content livraison/SHA256SUMS.txt
+          Get-Content livraison/SHA256SUMS.txt
+
+      - name: Tester l'installation
+        timeout-minutes: 10
+        run: |
+          $exe = (Get-ChildItem livraison/*.exe).FullName
+          $p = Start-Process $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode', "/DIR=$env:RUNNER_TEMP\Etabli" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "L'installation a échoué (code $($p.ExitCode))" }
+          & "$env:RUNNER_TEMP\Etabli\bin\etabli.cmd" --version
+          if ($LASTEXITCODE -ne 0) { throw "Établi ne répond pas" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: etabli-windows-x64
+          path: livraison/
+          if-no-files-found: error
+          retention-days: 30
