@@ -14,6 +14,18 @@
   "contributes": {
     "themes": [
       {
+        "id": "Etabli Nuit",
+        "label": "Établi Nuit",
+        "uiTheme": "vs-dark",
+        "path": "./themes/etabli-nuit.json"
+      },
+      {
+        "id": "Etabli Jour",
+        "label": "Établi Jour",
+        "uiTheme": "vs",
+        "path": "./themes/etabli-jour.json"
+      },
+      {
         "id": "Light 2026",
         "label": "%light2026ThemeLabel%",
         "uiTheme": "vs",
