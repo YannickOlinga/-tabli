@@ -22,12 +22,19 @@ Créer l'application : `pnpm run gulp vscode-win32-x64`, `vscode-darwin-arm64` o
 
 Le workflow « Installeur Windows » (onglet Actions) compile l'application, teste l'installation et fournit `Etabli-Code-Setup-x.y.z.exe`. Lancez-le à la main, ou en poussant une étiquette `v*`.
 
+### Publier le site et l'installeur
+
+Une seule fois : Settings, Pages, Source = « GitHub Actions ». Ensuite, onglet Actions, « Publier », « Run workflow » : l'installeur part dans les Releases et le site est mis en ligne. Le site se modifie dans `site/construire.py`.
+
+Si vous empaquetez l'application à la main, lancez d'abord `node marque/retirer-copilot.mjs`.
+
 ## Ce qui change par rapport à Code - OSS
 
 - Nom, identifiants et dossiers de données propres : Établi cohabite avec un VS Code déjà installé.
 - Icône, filigrane et images d'installeur originaux ; thèmes « Établi Nuit » et « Établi Jour » par défaut.
 - Catalogue Open VSX, car celui de Microsoft est réservé à ses produits.
-- Fonctions GitHub Copilot désactivées par défaut (`chat.disableAIFeatures`).
+- GitHub Copilot absent de l'installeur, car sa licence interdit de le redistribuer.
+- Signature des extensions non vérifiée : le module nécessaire est réservé à Microsoft.
 - Workflows GitHub internes à Microsoft retirés.
 
 Le nom technique est « Etabli », sans accent, car il sert de nom de fichier et d'exécutable.
