@@ -147,6 +147,9 @@ t = lire(f); i = t.index("'workbench.secondarySideBar.defaultVisibility': {"); j
 assert j - i < 400, 'réglage secondarySideBar.defaultVisibility déplacé'
 ecrire(f, t[:j] + re.sub(r"^'default': '\w+'", "'default': 'hidden'", t[j:], count=1))
 
+# ---- 4 quater. GitHub Copilot : non redistribuable, donc jamais empaqueté ----
+remplacer('build/gulpfile.vscode.ts', ('\t\t\tcompileCopilotExtensionBuildTask,\n', '\t\t\t// Etabli : GitHub Copilot n’est pas empaqueté (voir marque/retirer-copilot.mjs).\n'), ('cleanExtensionsBuildTask, compileCopilotExtensionBuildTask', 'cleanExtensionsBuildTask'))
+
 # ---- 5. Paquets et installeurs ---------------------------------------------
 for f in ('build/lib/electron.ts', 'build/gulpfile.vscode.ts'):
     remplacer(f, ("'Microsoft Corporation'", f"'{EDITEUR}'"), ("'Copyright (C) 2026 Microsoft. All rights reserved'", "'Copyright (c) Microsoft Corporation (Code - OSS, MIT) and Etabli contributors'"))

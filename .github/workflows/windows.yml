@@ -54,6 +54,9 @@ jobs:
           New-Item -ItemType Directory -Force .build | Out-Null
           node build/lib/builtInExtensions.ts
 
+      - name: Retirer GitHub Copilot, non redistribuable
+        run: node marque/retirer-copilot.mjs
+
       - name: Compiler l'application
         run: |
           $sdk = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
@@ -84,6 +87,9 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "L'installation a échoué (code $($p.ExitCode))" }
           & "$env:RUNNER_TEMP\Etabli\bin\etabli.cmd" --version
           if ($LASTEXITCODE -ne 0) { throw "Établi ne répond pas" }
+
+      - name: Contrôler les licences embarquées
+        run: node marque/licences.cjs "$env:RUNNER_TEMP\Etabli"
 
       - name: Vérifier la fenêtre, les extensions et le débogage
         timeout-minutes: 12
