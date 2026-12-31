@@ -220,6 +220,9 @@ export function acceptStaticUpdate(update: IUpdate | null, knownCommit: string |
     a = "updateMode === 'none' ? undefined : this.productService.quality;"
     assert a in t; t = t.replace(a, "updateMode === 'none' ? undefined : this.productService.quality ?? 'stable';")
     ecrire(f, t)
+# Le serveur de Microsoft répond 204 quand rien n'est plus récent ; un fichier fixe répond toujours 200.
+remplacer(f, ("import { IRequestService } from '../../request/common/request.js';", "import { asJson, IRequestService } from '../../request/common/request.js';"),
+    ("// The update server replies with 204 (No Content) when no update is available.\n\t\t\treturn statusCode === 204;", "// Etabli: the feed is a static file, so its content decides, not the status code.\n\t\t\treturn acceptStaticUpdate(await asJson<IUpdate>(context), commit ?? this.productService.commit, this.productService.version) === null;"))
 f = 'src/vs/platform/update/electron-main/updateService.win32.ts'
 remplacer(f, ("import { AbstractUpdateService, createUpdateURL,", "import { AbstractUpdateService, acceptStaticUpdate, createUpdateURL,"),
     (".then<IUpdate | null>(asJson)", ".then(context => asJson<IUpdate>(context))\n\t\t\t.then<IUpdate | null>(update => acceptStaticUpdate(update, pendingCommit ?? this.productService.commit, this.productService.version))"),
