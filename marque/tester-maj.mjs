@@ -1,7 +1,7 @@
 // Joue une vraie mise à jour : vieillit l'application installée, sert la version neuve en local,
 // lance Établi sans droits d'administrateur, puis vérifie que les fichiers ont été remplacés.
 import { createServer } from 'node:http';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,7 +35,10 @@ const serveur = createServer((q, r) => {
 const donnees = join(tmpdir(), 'maj-donnees'); mkdirSync(join(donnees, 'User'), { recursive: true });
 writeFileSync(join(donnees, 'User', 'settings.json'), JSON.stringify({ 'workbench.startupEditor': 'none', 'security.workspace.trust.enabled': false }));
 // Niveau 0x20000 : utilisateur ordinaire. En administrateur, Établi désactive volontairement les mises à jour.
-execFileSync('runas', ['/trustlevel:0x20000', `"${join(dossier, 'Etabli.exe')}" --user-data-dir=${donnees} --skip-welcome --log=trace`], { stdio: 'inherit', windowsVerbatimArguments: true });
+const lanceur = join(tmpdir(), 'lancer-etabli.cmd');
+writeFileSync(lanceur, `@start "" "${join(dossier, 'Etabli.exe')}" "--user-data-dir=${donnees}" --skip-welcome --log=trace\r\n`);
+const lancement = spawnSync('runas', ['/trustlevel:0x20000', lanceur], { encoding: 'latin1' });
+console.log('lancement :', lancement.status, lancement.stdout, lancement.stderr);
 
 const cache = join(tmpdir(), 'etabli-stable-user-x64'), journal = () => { const l = join(donnees, 'logs'); if (!existsSync(l)) return; for (const d of readdirSync(l)) { const f = join(l, d, 'main.log'); if (existsSync(f)) console.log(readFileSync(f, 'utf8').split('\n').filter((x) => /update|error/i.test(x)).slice(-40).join('\n')); } };
 const attendre = async (quoi, test, s) => { for (let i = 0; i < s; i++) { if (test()) { console.log('OK :', quoi); return; } await pause(1000); } journal(); console.log('cache :', existsSync(cache) ? readdirSync(cache) : 'absent'); throw new Error('Délai dépassé : ' + quoi); };
