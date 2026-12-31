@@ -22,4 +22,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: etabli-windows-x64, path: livraison, run-id: '${{ inputs.compilation }}', github-token: '${{ github.token }}' }
       - name: Jouer une vraie mise à jour automatique
-        run: node marque/tester-maj.mjs (Get-ChildItem livraison/*.exe).FullName
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.151.1 -R ${{ github.repository }} -p '*.exe' -D ancien
+          npm install --prefix "$env:RUNNER_TEMP\outils" rcedit@4 --no-audit --no-fund
+          $env:OUTILS_DIR = "$env:RUNNER_TEMP\outils"
+          node marque/tester-maj.mjs (Get-ChildItem livraison/*.exe).FullName (Get-ChildItem ancien/*.exe).FullName
