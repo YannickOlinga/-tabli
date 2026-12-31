@@ -40,8 +40,13 @@ writeFileSync(lanceur, `@start "" "${join(dossier, 'Etabli.exe')}" "--user-data-
 const lancement = spawnSync('runas', ['/trustlevel:0x20000', lanceur], { encoding: 'latin1' });
 console.log('lancement :', lancement.status, lancement.stdout, lancement.stderr);
 
-const cache = join(tmpdir(), 'etabli-stable-user-x64'), journal = () => { const l = join(donnees, 'logs'); if (!existsSync(l)) return; for (const d of readdirSync(l)) { const f = join(l, d, 'main.log'); if (existsSync(f)) console.log(readFileSync(f, 'utf8').split('\n').filter((x) => /update|error/i.test(x)).slice(-40).join('\n')); } };
-const attendre = async (quoi, test, s) => { for (let i = 0; i < s; i++) { if (test()) { console.log('OK :', quoi); return; } await pause(1000); } journal(); console.log('cache :', existsSync(cache) ? readdirSync(cache) : 'absent'); throw new Error('Délai dépassé : ' + quoi); };
+const cache = join(tmpdir(), 'etabli-stable-user-x64'), journal = () => { const l = join(donnees, 'logs'); if (!existsSync(l)) return; for (const d of readdirSync(l)) { const f = join(l, d, 'main.log'); if (existsSync(f)) console.log(readFileSync(f, 'utf8').split('\n').filter((x) => /update|error/i.test(x) && !/setState updating/.test(x)).slice(-40).join('\n')); } };
+const diagnostic = () => {
+  for (const f of readdirSync(tmpdir())) if (/^Setup Log|inno-updater/i.test(f)) console.log(`--- ${f}\n` + readFileSync(join(tmpdir(), f), 'utf8').split('\n').filter((x) => !/^\S+ \S+\s+(-- File entry|Dest filename|Time stamp|Installing the file|Successfully installed|Dest file|Existing file|Creating directory|Version of|Non-default)/.test(x)).slice(-30).join('\n'));
+  console.log(spawnSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Etabli|CodeSetup|inno' } | ForEach-Object { \"$($_.ProcessId) <- $($_.ParentProcessId) $($_.Name) $($_.CommandLine)\" }; Get-Process | Where-Object MainWindowTitle | ForEach-Object { \"fenêtre : $($_.Name) | $($_.MainWindowTitle)\" }"], { encoding: 'utf8' }).stdout);
+  console.log(readdirSync(dossier).join(' '));
+};
+const attendre = async (quoi, test, s) => { for (let i = 0; i < s; i++) { if (test()) { console.log('OK :', quoi); return; } await pause(1000); } journal(); diagnostic(); console.log('cache :', existsSync(cache) ? readdirSync(cache) : 'absent'); throw new Error('Délai dépassé : ' + quoi); };
 await attendre('Établi interroge le fichier d’annonce', () => demandes.includes('/win32-x64-user.json'), 120);
 await attendre('téléchargement et contrôle de l’empreinte', () => existsSync(cache) && readdirSync(cache).some((f) => f.endsWith(`${commit}.exe`)), 120);
 await attendre('nouvelle version prête en arrière-plan', () => existsSync(join(dossier, 'updating_version')), 420);
