@@ -123,7 +123,7 @@
 		"statusBarItem.hoverBackground": "#20535a",
 		"statusBarItem.hoverForeground": "#FFFFFF",
 		"statusBar.debuggingBackground": "#f2ca45",
-		"statusBar.debuggingForeground": "#FFFFFF",
+		"statusBar.debuggingForeground": "#1c2208",
 		"statusBar.focusBorder": "#f2ca45B3",
 		"statusBar.foreground": "#829b9f",
 		"statusBar.noFolderBackground": "#143439",

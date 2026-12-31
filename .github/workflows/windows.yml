@@ -8,7 +8,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: read
+  contents: write # publication de la Release et des captures
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -85,9 +85,30 @@ jobs:
           & "$env:RUNNER_TEMP\Etabli\bin\etabli.cmd" --version
           if ($LASTEXITCODE -ne 0) { throw "Établi ne répond pas" }
 
+      - name: Vérifier la fenêtre, les extensions et le débogage
+        timeout-minutes: 12
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pw" | Out-Null
+          npm install --prefix "$env:RUNNER_TEMP\pw" playwright-core@1 --no-audit --no-fund
+          $env:PLAYWRIGHT_DIR = "$env:RUNNER_TEMP\pw"
+          ./marque/verifier.ps1 -Dossier "$env:RUNNER_TEMP\Etabli" -Sortie captures
+
+      - name: Déposer les captures sur la branche « captures »
+        run: |
+          Set-Location captures
+          git init -q -b captures; git config user.name 'github-actions'; git config user.email 'github-actions@users.noreply.github.com'
+          git add .; git commit -qm 'Captures de vérification'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" captures
+
       - uses: actions/upload-artifact@v4
         with:
           name: etabli-windows-x64
           path: livraison/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publier la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem livraison/*).FullName --title "Établi $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes "Installeur Windows 64 bits, non signé. Comparez son empreinte avec SHA256SUMS.txt avant de l'ouvrir."

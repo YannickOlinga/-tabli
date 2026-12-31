@@ -105,7 +105,7 @@ def theme(source, nom, sombre, accent, sur, syn, ecrase):
     for k in ('button', 'badge', 'activityBarBadge', 'statusBarItem.remote', 'extensionButton.prominent', 'statusBarItem.prominent'):
         sep = '' if '.' in k else '.'
         c[f'{k}{sep or ""}{"background" if sep else "Background"}'] = accent; c[f'{k}{sep or ""}{"foreground" if sep else "Foreground"}'] = sur
-    c.update({'button.hoverBackground': accent + 'e0', 'button.border': accent, 'focusBorder': accent + 'b0', 'editorCursor.foreground': accent, 'editorLineNumber.activeForeground': accent, 'tab.activeBorderTop': accent, 'activityBar.activeBorder': accent, 'panelTitle.activeBorder': accent, 'editor.selectionBackground': accent + '40', **ecrase})
+    c.update({'button.hoverBackground': accent + 'e0', 'button.border': accent, 'focusBorder': accent + 'b0', 'statusBar.debuggingBackground': accent, 'statusBar.debuggingForeground': sur, 'editorCursor.foreground': accent, 'editorLineNumber.activeForeground': accent, 'tab.activeBorderTop': accent, 'activityBar.activeBorder': accent, 'panelTitle.activeBorder': accent, 'editor.selectionBackground': accent + '40', **ecrase})
     regles = [(['keyword', 'storage', 'storage.type', 'storage.modifier', 'keyword.control', 'keyword.operator.expression', 'keyword.operator.new', 'entity.name.tag', 'variable.language'], 'motcle'), (['string', 'markup.inline.raw', 'string.quoted', 'meta.embedded.assembly'], 'chaine'),
         (['constant.numeric', 'constant.language', 'string.regexp', 'constant.character.escape', 'keyword.other.unit'], 'nombre'), (['entity.name.type', 'entity.name.class', 'support.class', 'support.type', 'entity.other.attribute-name', 'support.type.property-name', 'entity.other.inherited-class'], 'type'),
         (['entity.name.function', 'support.function', 'meta.function-call.generic'], 'fonction'), (['punctuation', 'keyword.operator'], 'ponct'), (['markup.heading', 'entity.name.section'], 'motcle')]
@@ -140,6 +140,12 @@ t = lire(f); i = t.index('[VerifyExtensionSignatureConfigKey]: {'); j = t.index(
 assert j - i < 300, 'réglage extensions.verifySignature déplacé'
 ecrire(f, t[:j] + re.sub(r'^default: true', 'default: false', t[j:], count=1))
 remplacer('src/vs/platform/extensionManagement/node/extensionManagementService.ts', ('verifySignature = isBoolean(value) ? value : true;', 'verifySignature = isBoolean(value) ? value : false;'))
+
+# ---- 4 ter. Panneau latéral droit : prévu pour l'IA, donc vide ici -----------
+f = 'src/vs/workbench/browser/workbench.contribution.ts'
+t = lire(f); i = t.index("'workbench.secondarySideBar.defaultVisibility': {"); j = t.index("'default':", i)
+assert j - i < 400, 'réglage secondarySideBar.defaultVisibility déplacé'
+ecrire(f, t[:j] + re.sub(r"^'default': '\w+'", "'default': 'hidden'", t[j:], count=1))
 
 # ---- 5. Paquets et installeurs ---------------------------------------------
 for f in ('build/lib/electron.ts', 'build/gulpfile.vscode.ts'):

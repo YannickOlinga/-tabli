@@ -21,12 +21,12 @@ const sortie = process.argv[2], pause = (ms) => new Promise((r) => setTimeout(r,
   await ouvrir('demo.ts'); await ouvrir('unites.ts'); await k('Control+Shift+E', 1500); await k('Control+1');
   await photo('editeur');
   await k('Control+Shift+F', 1200); await g.keyboard.type('convertir', { delay: 40 }); await k('Enter', 3500); await photo('recherche');
-  await k('Control+Shift+G', 700); await k('g', 2500); await cmd('git: open changes'); await pause(2500); await photo('versions');
+  await k('Control+Shift+G', 700); await k('g', 1500); await g.locator('.scm-view .monaco-list-row', { hasText: 'unites.ts' }).first().click(); await pause(4000); await photo('versions');
   await ouvrir('coupe.js'); await k('Control+G'); await g.keyboard.type('8'); await k('Enter', 800); await k('F9'); await k('F5', 3500);
   if (await g.locator('.quick-input-widget:visible').count()) await k('Enter');
-  await pause(9000); await photo('debogage');
-  await k('Shift+F5', 2500); await k('Control+Shift+X', 1500); await k('Control+A', 200); await g.keyboard.type('@installed ', { delay: 30 }); await pause(4000); await photo('extensions');
-  await cmd('Terminal: Create New Terminal'); await pause(5000); await g.keyboard.type('git log --oneline', { delay: 20 }); await k('Enter', 3000); await photo('terminal');
+  await pause(9000); await g.locator('.debug-variables .monaco-list-row', { hasText: 'Local' }).first().click().catch(() => {}); await pause(1500); await photo('debogage');
+  await k('Shift+F5', 2500); await k('Control+Shift+X', 1500); await k('Control+A', 200); await g.keyboard.type('@installed ', { delay: 30 }); await k('Escape', 4000); await photo('extensions');
+  await k('Control+Shift+Backquote', 7000); await g.keyboard.type('git log --oneline', { delay: 20 }); await k('Enter', 3000); await photo('terminal');
   console.log('texte visible contenant l’ancien nom :', /Visual Studio Code|VS Code/.test(await g.innerText('body')));
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
