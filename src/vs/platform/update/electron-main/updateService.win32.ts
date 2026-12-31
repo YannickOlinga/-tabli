@@ -179,7 +179,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			return;
 		}
 
-		const fastUpdatesEnabled = this.configurationService.getValue('update.enableWindowsBackgroundUpdates');
+		const fastUpdatesEnabled = !!this.productService.win32VersionedUpdate && this.configurationService.getValue('update.enableWindowsBackgroundUpdates');
 		// GC for background updates in system setup happens via inno_setup since it requires elevated permissions.
 		if (!fastUpdatesEnabled || this.productService.target !== 'user' || !this.productService.commit) {
 			return;
@@ -324,7 +324,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 						this.saveUpdateMetadata(update);
 						this.setState(State.Downloaded(update, explicit, this._overwrite));
 
-						const fastUpdatesEnabled = this.configurationService.getValue('update.enableWindowsBackgroundUpdates');
+						const fastUpdatesEnabled = !!this.productService.win32VersionedUpdate && this.configurationService.getValue('update.enableWindowsBackgroundUpdates');
 						if (fastUpdatesEnabled && this.productService.target === 'user') {
 							this.doApplyUpdate();
 						} else {
@@ -710,7 +710,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			return;
 		}
 
-		const fastUpdatesEnabled = this.configurationService.getValue('update.enableWindowsBackgroundUpdates');
+		const fastUpdatesEnabled = !!this.productService.win32VersionedUpdate && this.configurationService.getValue('update.enableWindowsBackgroundUpdates');
 		const update: IUpdate = await this.loadUpdateMetadata() ?? { version: commit ?? 'unknown', productVersion: 'unknown' };
 
 		this.setState(State.Downloading(update, true, false));

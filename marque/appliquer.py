@@ -45,7 +45,7 @@ p.update({
         'extensionUrlTemplate': 'https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest', 'resourceUrlTemplate': 'https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}', 'controlUrl': '', 'nlsBaseUrl': ''},
     'linkProtectionTrustedDomains': ['https://open-vsx.org'],
     'enableTelemetry': False,
-    'win32VersionedUpdate': True, 'updateUrl': MISES_A_JOUR, 'releaseNotesUrl': f'{DEPOT}/releases', 'downloadUrl': 'https://yannickolinga.github.io/-tabli/telecharger.html',
+    'updateUrl': MISES_A_JOUR, 'releaseNotesUrl': f'{DEPOT}/releases', 'downloadUrl': 'https://yannickolinga.github.io/-tabli/telecharger.html',
 })
 p.pop('voiceWsUrl', None)  # service interne de Microsoft
 p['onboardingThemes'] = [{'id': 'etabli-nuit', 'label': 'Établi Nuit', 'themeId': 'Etabli Nuit', 'type': 'dark'}, {'id': 'etabli-jour', 'label': 'Établi Jour', 'themeId': 'Etabli Jour', 'type': 'light'}] + [t for t in p.get('onboardingThemes', []) if not t['id'].startswith('etabli')]
@@ -225,17 +225,17 @@ remplacer(f, ("import { AbstractUpdateService, createUpdateURL,", "import { Abst
     (".then<IUpdate | null>(asJson)", ".then(context => asJson<IUpdate>(context))\n\t\t\t.then<IUpdate | null>(update => acceptStaticUpdate(update, pendingCommit ?? this.productService.commit, this.productService.version))"),
     ("`vscode-${this.productService.quality}-", "`etabli-${this.productService.quality ?? 'stable'}-"))
 ecrire(f, lire(f).replace('CodeSetup-${', 'EtabliSetup-${').replace('${this.productService.quality}-', "${this.productService.quality ?? 'stable'}-"))
-remplacer('build/gulpfile.vscode.ts', ("replace('@@QUALITY@@', quality!)", "replace('@@QUALITY@@', String(quality))"))
+# L'installation en arrière-plan exige l'Electron modifié de Microsoft (dossiers par version, win32VersionedUpdate).
+# Avec l'Electron public, elle laisserait l'application bloquée : on garde « télécharger, puis redémarrer pour installer ».
+ecrire(f, re.sub(r"= this\.configurationService\.getValue\('update\.enableWindowsBackgroundUpdates'\)", "= !!this.productService.win32VersionedUpdate && this.configurationService.getValue('update.enableWindowsBackgroundUpdates')", lire(f)))
+f = 'src/vs/platform/update/common/update.config.contribution.ts'
+ecrire(f, re.sub(r"('update\.enableWindowsBackgroundUpdates': \{.*?)default: true(.*?)included: isWindows && !isWeb", r"\1default: false\2included: false", lire(f), count=1, flags=re.S))
 # Éditeur et liens que Windows affiche dans « Applications installées ».
 remplacer('build/win32/code.iss', ('AppPublisher=Microsoft Corporation', f'AppPublisher={EDITEUR}'),
     ('AppPublisherURL=https://code.visualstudio.com/', 'AppPublisherURL=https://yannickolinga.github.io/-tabli/'),
     ('AppSupportURL=https://code.visualstudio.com/', f'AppSupportURL={DEPOT}/issues'),
     ('AppUpdatesURL=https://code.visualstudio.com/', 'AppUpdatesURL=https://yannickolinga.github.io/-tabli/telecharger.html'),
     ('This User Installer is not meant to be run as an Administrator. If you would like to install VS Code for all users in this system, download the System Installer instead from https://code.visualstudio.com. Are you sure', 'Etabli installs for the current user only and does not update itself when run as an Administrator. Are you sure'))
-# Outil de remplacement des fichiers (MIT, non signé) : mêmes longueurs, seul le nom affiché change.
-f = RACINE / 'build/win32/inno_updater.exe'; o = f.read_bytes()
-for e in ('utf-8', 'utf-16le'): o = o.replace('Visual Studio Code'.encode(e), 'Etabli code editor'.encode(e))
-if o != f.read_bytes(): f.write_bytes(o)
 remplacer('src/vs/platform/update/common/update.config.contribution.ts', ('The updates are fetched from a Microsoft online service.', 'The updates are fetched from the Etabli website, hosted by GitHub.'))
 for g in (RACINE / 'build/win32/i18n').glob('*.isl'):
     o = g.read_bytes(); q = o.replace(b'Visual Studio Code', NOM.encode()).replace(b'VS Code', NOM.encode())

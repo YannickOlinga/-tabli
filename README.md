@@ -48,7 +48,7 @@ Après avoir récupéré une nouvelle version amont, relancez `python3 marque/ap
 
 1. Augmentez `revision` dans `marque/version.json` et lancez `python3 marque/appliquer.py`. `1.151.1` révision 2 donne `1.151.102`.
 2. Lancez « Installeur Windows », qui joue aussi une vraie mise à jour, puis « Publier ».
-3. Les copies installées lisent `maj/win32-x64-user.json` sur le site et se mettent à jour seules.
+3. Les copies installées lisent `maj/win32-x64-user.json` sur le site, téléchargent l'installeur et proposent de redémarrer.
 
 Ne renommez pas le dépôt : l'adresse du site changerait et les copies déjà installées ne trouveraient plus leurs mises à jour.
 

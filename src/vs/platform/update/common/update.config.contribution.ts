@@ -65,11 +65,11 @@ configurationRegistry.registerConfiguration({
 		},
 		'update.enableWindowsBackgroundUpdates': {
 			type: 'boolean',
-			default: true,
+			default: false,
 			scope: ConfigurationScope.APPLICATION,
 			title: localize('enableWindowsBackgroundUpdatesTitle', "Enable Background Updates"),
 			description: localize('enableWindowsBackgroundUpdates', "Enable to download and install new Etabli versions in the background."),
-			included: isWindows && !isWeb
+			included: false
 		},
 		'update.enableEarlyStaging': {
 			type: 'boolean',
