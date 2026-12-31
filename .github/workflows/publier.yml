@@ -1,0 +1,50 @@
+# Publie la dernière version compilée et met le site en ligne.
+# Avant le premier lancement : Settings, Pages, Source = « GitHub Actions ».
+name: Publier
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency: publication
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: site }
+      - uses: actions/configure-pages@v5
+      - name: Récupérer la dernière compilation réussie
+        id: exe
+        run: |
+          read -r id sha < <(gh run list -w windows.yml -b main -s success -L 1 --json databaseId,headSha -q '.[0]|"\(.databaseId) \(.headSha)"')
+          gh run download "$id" -n etabli-windows-x64 -D livraison
+          cd livraison && sha256sum -c SHA256SUMS.txt
+          exe=$(ls *.exe); version=$(sed -E 's/.*-([0-9.]+)\.exe/\1/' <<< "$exe")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"
+          jq -n --arg v "$version" --arg f "$exe" --arg s "$(cut -d' ' -f1 SHA256SUMS.txt)" --argjson o "$(stat -c %s "$exe")" '{version:$v,fichier:$f,octets:$o,sha256:$s}' > ../site/publication.json
+      - name: Créer la Release
+        run: |
+          tag="v${{ steps.exe.outputs.version }}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release download "$tag" -p SHA256SUMS.txt -D deja
+            cmp deja/SHA256SUMS.txt livraison/SHA256SUMS.txt || gh release upload "$tag" livraison/* --clobber
+          else
+            gh release create "$tag" livraison/* --target "${{ steps.exe.outputs.sha }}" --title "Établi ${tag#v}" --notes "Installeur Windows 64 bits, non signé. Comparez son empreinte avec SHA256SUMS.txt avant de l'ouvrir."
+          fi
+      - run: python3 site/construire.py
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist-site }
+      - id: site
+        uses: actions/deploy-pages@v4

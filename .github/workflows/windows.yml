@@ -89,14 +89,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Établi ne répond pas" }
 
       - name: Contrôler les licences embarquées
-        run: node marque/licences.cjs "$env:RUNNER_TEMP\Etabli"
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\outils" | Out-Null
+          npm install --prefix "$env:RUNNER_TEMP\outils" '@electron/asar@3' 'playwright-core@1' --no-audit --no-fund
+          $env:OUTILS_DIR = "$env:RUNNER_TEMP\outils"
+          node marque/licences.cjs "$env:RUNNER_TEMP\Etabli"
 
       - name: Vérifier la fenêtre, les extensions et le débogage
         timeout-minutes: 12
         run: |
-          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pw" | Out-Null
-          npm install --prefix "$env:RUNNER_TEMP\pw" playwright-core@1 --no-audit --no-fund
-          $env:PLAYWRIGHT_DIR = "$env:RUNNER_TEMP\pw"
+          $env:PLAYWRIGHT_DIR = "$env:RUNNER_TEMP\outils"
           ./marque/verifier.ps1 -Dossier "$env:RUNNER_TEMP\Etabli" -Sortie captures
 
       - name: Déposer les captures sur la branche « captures »

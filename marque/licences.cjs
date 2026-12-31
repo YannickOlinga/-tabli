@@ -1,10 +1,14 @@
 // Contrôle des licences de l'application installée. Échoue si un composant n'est pas clairement libre.
 const { createRequire } = require('module'), fs = require('fs'), path = require('path');
-const asar = createRequire(path.join(__dirname, '..', 'build', 'package.json'))('@electron/asar');
+const asar = createRequire(path.join(process.env.OUTILS_DIR || process.cwd(), 'x.js'))('@electron/asar');
 const racine = process.argv[2], vus = new Map();
 const LIBRE = /\b(MIT|MIT-0|ISC|0BSD|BSD(-\d-Clause)?|Apache( License)?[- ,v]*2(\.0)?|CC0-1\.0|CC-BY-[34]\.0|Unlicense|BlueOak-1\.0\.0|Python-2\.0|WTFPL|Zlib|MPL-2\.0|LGPL-[23](\.\d)?\+?|LGPL-3\.0-or-later)\b/i;
 // Paquets sans champ « license », vérifiés à la main : ajouter ici le nom et la raison.
-const VERIFIES = {};
+const VERIFIES = {
+  elkjs: 'Eclipse Public License 2.0, libre',
+  khroma: 'licence MIT, fichier « license » du paquet',
+  keytar: 'substitut du dépôt Code - OSS (extensions/microsoft-authentication/packageMocks), MIT',
+};
 const examiner = (texte, ou) => {
   let p; try { p = JSON.parse(texte); } catch { return; }
   if (!p.name || !p.version || (p.name === 'etabli' || /^(code-oss-dev|Etabli)$/.test(p.name))) return;
