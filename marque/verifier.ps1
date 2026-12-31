@@ -19,13 +19,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Installation de l''extension impossible' }
 '{ "locale": "fr" }' | Set-Content "$donnees\User\locale.json"
 
 Clear-DnsClientCache
-$p = Start-Process "$Dossier\Etabli.exe" -PassThru -ArgumentList "--user-data-dir=$donnees", "--extensions-dir=$ext", '--locale=fr', '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust', '--remote-debugging-port=9333', $projet
+$p = Start-Process "$Dossier\Etabli.exe" -PassThru -ArgumentList "--user-data-dir=$donnees", "--extensions-dir=$ext", '--locale=fr', '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust', '--remote-debugging-port=9333', "--log-net-log=$t\reseau.json", '--net-log-capture-mode=Default', $projet
 try {
   node "$PSScriptRoot\captures.cjs" $Sortie
   if ($LASTEXITCODE -ne 0) { throw 'La fenêtre ne répond pas comme prévu' }
-  Write-Host '--- Noms de serveurs résolus pendant la session'
-  Get-DnsClientCache | Select-Object -ExpandProperty Entry -Unique | Sort-Object
-  Write-Host '--- Connexions ouvertes par Établi'
-  $ids = (Get-Process Etabli -ErrorAction SilentlyContinue).Id
-  Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess -and $_.RemoteAddress -notin '127.0.0.1', '::1' } | Select-Object RemoteAddress, RemotePort -Unique | Format-Table | Out-String
+  Start-Sleep 20
 } finally { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+Start-Sleep 3
+Write-Host '--- Adresses demandées par la fenêtre'
+$urls = [regex]::Matches((Get-Content "$t\reseau.json" -Raw), '"url":"(https?://[^"?]+)') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notmatch '127\.0\.0\.1|localhost' } | Group-Object | Sort-Object Name
+$urls | ForEach-Object { "$($_.Count)  $($_.Name)" } | Tee-Object "$Sortie\reseau.txt"
