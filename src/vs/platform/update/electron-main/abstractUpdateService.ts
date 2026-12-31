@@ -30,16 +30,29 @@ export interface IUpdateURLOptions {
 	readonly internalOrg?: string;
 }
 
-export function createUpdateURL(baseUpdateUrl: string, platform: string, quality: string, commit: string, options?: IUpdateURLOptions): string {
-	const url = new URL(`${baseUpdateUrl}/api/update/${platform}/${quality}/${commit}`);
+export function createUpdateURL(baseUpdateUrl: string, platform: string, _quality: string, _commit: string, _options?: IUpdateURLOptions): string {
+	return new URL(`${baseUpdateUrl}/${platform}.json`).toString();
+}
 
-	if (options?.background) {
-		url.searchParams.set('bg', 'true');
+/**
+ * Etabli: the update feed is a static file that always describes the latest release, so the client
+ * decides. Returns null unless the release is strictly newer and carries a valid SHA-256.
+ */
+export function acceptStaticUpdate(update: IUpdate | null, knownCommit: string | undefined, currentVersion: string): IUpdate | null {
+	if (!update?.url || !update.version || !update.productVersion || !/^[0-9a-f]{64}$/.test(update.sha256hash ?? '')) {
+		return null;
 	}
-
-	url.searchParams.set('u', options?.internalOrg ?? 'none');
-
-	return url.toString();
+	if (update.version === knownCommit || !/^\d+\.\d+\.\d+$/.test(update.productVersion)) {
+		return null;
+	}
+	const next = update.productVersion.split('.').map(Number);
+	const current = currentVersion.split('.').map(part => parseInt(part, 10));
+	for (let i = 0; i < 3; i++) {
+		if (next[i] !== current[i]) {
+			return next[i] > current[i] ? update : null;
+		}
+	}
+	return null;
 }
 
 /**
@@ -472,7 +485,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	}
 
 	private getProductQuality(updateMode: string): string | undefined {
-		return updateMode === 'none' ? undefined : this.productService.quality;
+		return updateMode === 'none' ? undefined : this.productService.quality ?? 'stable';
 	}
 
 	private scheduleCheckForUpdates(delay = 60 * 60 * 1000, repeat = true): void {

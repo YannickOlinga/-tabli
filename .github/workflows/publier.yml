@@ -23,7 +23,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: site }
+        with: { sparse-checkout: "site\nmarque" }
       - uses: actions/configure-pages@v5
       - name: Récupérer la dernière compilation réussie
         id: exe
@@ -33,13 +33,14 @@ jobs:
           cd livraison && sha256sum -c SHA256SUMS.txt
           exe=$(ls *.exe); version=$(sed -E 's/.*-([0-9.]+)\.exe/\1/' <<< "$exe")
           echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"
-          jq -n --arg v "$version" --arg f "$exe" --arg s "$(cut -d' ' -f1 SHA256SUMS.txt)" --argjson o "$(stat -c %s "$exe")" '{version:$v,fichier:$f,octets:$o,sha256:$s}' > ../site/publication.json
+          jq -n --arg v "$version" --arg f "$exe" --arg s "$(cut -d' ' -f1 SHA256SUMS.txt)" --argjson o "$(stat -c %s "$exe")" --arg c "$sha" --argjson t "$(date +%s000)" '{version:$v,fichier:$f,octets:$o,sha256:$s,commit:$c,date:$t}' > ../site/publication.json
       - name: Créer la Release
         run: |
           tag="v${{ steps.exe.outputs.version }}"
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release download "$tag" -p SHA256SUMS.txt -D deja
-            cmp deja/SHA256SUMS.txt livraison/SHA256SUMS.txt || gh release upload "$tag" livraison/* --clobber
+            # Un même numéro ne peut pas désigner deux fichiers : les mises à jour automatiques seraient ignorées.
+            cmp deja/SHA256SUMS.txt livraison/SHA256SUMS.txt || { echo "::error::$tag est déjà publiée avec un autre installeur. Augmentez « revision » dans marque/version.json, relancez marque/appliquer.py puis la compilation."; exit 1; }
           else
             gh release create "$tag" livraison/* --target "${{ steps.exe.outputs.sha }}" --title "Établi ${tag#v}" --notes "Installeur Windows 64 bits, non signé. Comparez son empreinte avec SHA256SUMS.txt avant de l'ouvrir."
           fi

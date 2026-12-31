@@ -269,5 +269,8 @@
 	"linkProtectionTrustedDomains": [
 		"https://open-vsx.org"
 	],
-	"enableTelemetry": false
+	"enableTelemetry": false,
+	"updateUrl": "https://yannickolinga.github.io/-tabli/maj",
+	"releaseNotesUrl": "https://github.com/YannickOlinga/-tabli/releases",
+	"downloadUrl": "https://yannickolinga.github.io/-tabli/telecharger.html"
 }

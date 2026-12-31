@@ -13,6 +13,10 @@ RACINE = Path(__file__).resolve().parent.parent
 NOM, ID, DEPOT, EDITEUR = 'Etabli', 'etabli', 'https://github.com/YannickOlinga/-tabli', 'Etabli'
 PETROLE, JAUNE = '#0e2529', '#f2ca45'
 ICONE = (RACINE / 'marque/icone.svg').read_text()
+# Numéro propre à Établi : 1.151.1 révision 1 devient 1.151.101. Augmenter « revision » à chaque publication.
+VERSION = json.loads((RACINE / 'marque/version.json').read_text())
+_a, _b, _c = map(int, VERSION['amont'].split('.')); NUMERO = f"{_a}.{_b}.{_c * 100 + VERSION['revision']}"
+MISES_A_JOUR = 'https://yannickolinga.github.io/-tabli/maj'
 lire = lambda p: (RACINE / p).read_text(encoding='utf-8')
 def ecrire(p, t): (RACINE / p).write_text(t, encoding='utf-8', newline='')
 def remplacer(p, *paires):
@@ -41,6 +45,7 @@ p.update({
         'extensionUrlTemplate': 'https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest', 'resourceUrlTemplate': 'https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}', 'controlUrl': '', 'nlsBaseUrl': ''},
     'linkProtectionTrustedDomains': ['https://open-vsx.org'],
     'enableTelemetry': False,
+    'updateUrl': MISES_A_JOUR, 'releaseNotesUrl': f'{DEPOT}/releases', 'downloadUrl': 'https://yannickolinga.github.io/-tabli/telecharger.html',
 })
 p.pop('voiceWsUrl', None)  # service interne de Microsoft
 p['onboardingThemes'] = [{'id': 'etabli-nuit', 'label': 'Établi Nuit', 'themeId': 'Etabli Nuit', 'type': 'dark'}, {'id': 'etabli-jour', 'label': 'Établi Jour', 'themeId': 'Etabli Jour', 'type': 'light'}] + [t for t in p.get('onboardingThemes', []) if not t['id'].startswith('etabli')]
@@ -179,6 +184,51 @@ for f in (RACINE / 'extensions').glob('*/package.nls.json'):
     if f.parent.name == 'copilot': continue
     t = f.read_text(encoding='utf-8')
     if marque(t) != t: f.write_text(marque(t), encoding='utf-8', newline=''); n += 1
+# ---- 6 bis. Mises à jour automatiques --------------------------------------
+# Un simple fichier JSON sur GitHub Pages remplace le serveur de Microsoft. L'application compare
+# elle-même les versions, refuse tout retour en arrière et exige une empreinte SHA-256.
+ecrire('package.json', re.sub(r'"version": "[\d.]+"', f'"version": "{NUMERO}"', lire('package.json'), count=1))
+f = 'src/vs/platform/update/electron-main/abstractUpdateService.ts'
+t = lire(f)
+if 'acceptStaticUpdate' not in t:
+    i = t.index('export function createUpdateURL('); j = t.index('\n}\n', i) + 3
+    t = t[:i] + '''export function createUpdateURL(baseUpdateUrl: string, platform: string, _quality: string, _commit: string, _options?: IUpdateURLOptions): string {
+	return new URL(`${baseUpdateUrl}/${platform}.json`).toString();
+}
+
+/**
+ * Etabli: the update feed is a static file that always describes the latest release, so the client
+ * decides. Returns null unless the release is strictly newer and carries a valid SHA-256.
+ */
+export function acceptStaticUpdate(update: IUpdate | null, knownCommit: string | undefined, currentVersion: string): IUpdate | null {
+	if (!update?.url || !update.version || !update.productVersion || !/^[0-9a-f]{64}$/.test(update.sha256hash ?? '')) {
+		return null;
+	}
+	if (update.version === knownCommit || !/^\\d+\\.\\d+\\.\\d+$/.test(update.productVersion)) {
+		return null;
+	}
+	const next = update.productVersion.split('.').map(Number);
+	const current = currentVersion.split('.').map(part => parseInt(part, 10));
+	for (let i = 0; i < 3; i++) {
+		if (next[i] !== current[i]) {
+			return next[i] > current[i] ? update : null;
+		}
+	}
+	return null;
+}
+'''.replace('\\\\', '\\') + t[j:]
+    a = "updateMode === 'none' ? undefined : this.productService.quality;"
+    assert a in t; t = t.replace(a, "updateMode === 'none' ? undefined : this.productService.quality ?? 'stable';")
+    ecrire(f, t)
+f = 'src/vs/platform/update/electron-main/updateService.win32.ts'
+remplacer(f, ("import { AbstractUpdateService, createUpdateURL,", "import { AbstractUpdateService, acceptStaticUpdate, createUpdateURL,"),
+    (".then<IUpdate | null>(asJson)", ".then(context => asJson<IUpdate>(context))\n\t\t\t.then<IUpdate | null>(update => acceptStaticUpdate(update, pendingCommit ?? this.productService.commit, this.productService.version))"),
+    ("`vscode-${this.productService.quality}-", "`etabli-${this.productService.quality ?? 'stable'}-"))
+remplacer('src/vs/platform/update/common/update.config.contribution.ts', ('The updates are fetched from a Microsoft online service.', 'The updates are fetched from the Etabli website, hosted by GitHub.'))
+for g in (RACINE / 'build/win32/i18n').glob('*.isl'):
+    o = g.read_bytes(); q = o.replace(b'Visual Studio Code', NOM.encode()).replace(b'VS Code', NOM.encode())
+    if q != o: g.write_bytes(q)
+
 # ---- 7. Noms de repli (développement, web, ligne de commande) --------------
 remplacer('src/vs/platform/product/common/product.ts', ('Code - OSS Dev', f'{NOM} Dev'), ("applicationName: 'code-oss'", f"applicationName: '{ID}'"), ("'.vscode-oss'", "'.etabli'"), ("urlProtocol: 'code-oss'", f"urlProtocol: '{ID}'"))
 remplacer('scripts/code.sh', ('Code - OSS.exe', f'{NOM}.exe'))

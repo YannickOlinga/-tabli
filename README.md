@@ -44,6 +44,14 @@ Le nom technique est « Etabli », sans accent, car il sert de nom de fichier et
 Tout est dans `marque/` : l'icône (`icone.svg`) et le script (`appliquer.py`, avec Pillow et `rsvg-convert`).
 Après avoir récupéré une nouvelle version amont, relancez `python3 marque/appliquer.py`.
 
+## Publier une nouvelle version
+
+1. Augmentez `revision` dans `marque/version.json` et lancez `python3 marque/appliquer.py`. `1.151.1` révision 2 donne `1.151.102`.
+2. Lancez « Installeur Windows », qui joue aussi une vraie mise à jour, puis « Publier ».
+3. Les copies installées lisent `maj/win32-x64-user.json` sur le site et se mettent à jour seules.
+
+Ne renommez pas le dépôt : l'adresse du site changerait et les copies déjà installées ne trouveraient plus leurs mises à jour.
+
 ## Licence
 
 MIT. La notice d'origine de Microsoft est conservée dans `LICENSE.txt`, celles des composants tiers dans `ThirdPartyNotices.txt`.
