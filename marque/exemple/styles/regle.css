@@ -1,0 +1,23 @@
+:root {
+  --bois: #f2ca45;
+  --encre: #1c2208;
+}
+
+body {
+  margin: 0;
+  padding: 2rem;
+  font: 18px/1.5 system-ui, sans-serif;
+  color: var(--encre);
+}
+
+#curseur {
+  width: 100%;
+}
+
+#regle {
+  height: 64px;
+  margin-top: 1rem;
+  background:
+    repeating-linear-gradient(90deg, var(--encre) 0 2px, transparent 2px 24px) 0 0 / 100% 24px no-repeat,
+    var(--bois);
+}

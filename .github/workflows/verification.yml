@@ -1,0 +1,33 @@
+# Installe un installeur déjà compilé et vérifie l'application : fenêtre, extensions, réseau, captures.
+name: Vérifier l'application
+on:
+  workflow_dispatch:
+    inputs:
+      compilation:
+        description: Numéro de la compilation « Installeur Windows »
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verifier:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: marque }
+      - uses: actions/download-artifact@v4
+        with: { name: etabli-windows-x64, path: livraison, run-id: '${{ inputs.compilation }}', github-token: '${{ github.token }}' }
+      - name: Installer
+        run: |
+          $p = Start-Process (Get-ChildItem livraison/*.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode', "/DIR=$env:RUNNER_TEMP\Etabli" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "code $($p.ExitCode)" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pw" | Out-Null
+          npm install --prefix "$env:RUNNER_TEMP\pw" playwright-core@1 --no-audit --no-fund
+      - name: Vérifier
+        env: { PLAYWRIGHT_DIR: '${{ runner.temp }}\pw' }
+        run: ./marque/verifier.ps1 -Dossier "$env:RUNNER_TEMP\Etabli" -Sortie captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: captures/ }
