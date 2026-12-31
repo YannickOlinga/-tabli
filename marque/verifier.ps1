@@ -1,5 +1,5 @@
 # Vérifie l'application installée : extensions, fenêtre, connexions réseau. Produit les captures dans $Sortie.
-param([string]$Dossier, [string]$Sortie)
+param([string]$Dossier, [string]$Sortie, [switch]$SansSignature)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Sortie | Out-Null
 $t = Join-Path $env:RUNNER_TEMP 'verif'; $projet = Join-Path $t 'mesures'; $donnees = Join-Path $t 'donnees'; $ext = Join-Path $t 'extensions'
@@ -11,6 +11,7 @@ git init -q -b main; git config user.name Atelier; git config user.email atelier
 (Get-Content src/unites.ts -Raw).Replace("'cm' | 'm';", "'cm' | 'm' | 'pouce';").Replace('m: 1000 }', 'm: 1000, pouce: 25.4 }') | Set-Content src/unites.ts -NoNewline
 Pop-Location
 '{ "workbench.colorTheme": "Etabli Nuit", "workbench.startupEditor": "none", "git.openRepositoryInParentFolders": "never" }' | Set-Content "$donnees\User\settings.json"
+if ($SansSignature) { (Get-Content "$donnees\User\settings.json" -Raw).Replace('{ ', '{ "extensions.verifySignature": false, ') | Set-Content "$donnees\User\settings.json" }
 
 Write-Host '--- Extension depuis Open VSX'
 & "$Dossier\bin\etabli.cmd" --user-data-dir $donnees --extensions-dir $ext --install-extension MS-CEINTL.vscode-language-pack-fr

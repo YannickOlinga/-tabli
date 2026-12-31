@@ -132,6 +132,15 @@ t = lire(f); i = t.index("nls.localize('chat.disableAIFeatures'"); j = t.index('
 assert j - i < 400, 'réglage chat.disableAIFeatures déplacé'
 ecrire(f, t[:j] + re.sub(r'^default: false', 'default: true', t[j:], count=1))
 
+# ---- 4 bis. Signature des extensions ---------------------------------------
+# Le module qui la vérifie (@vscode/vsce-sign) est propre à Microsoft et absent du code ouvert :
+# avec la valeur d'origine, toute installation d'extension échoue.
+f = 'src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts'
+t = lire(f); i = t.index('[VerifyExtensionSignatureConfigKey]: {'); j = t.index('default:', i)
+assert j - i < 300, 'réglage extensions.verifySignature déplacé'
+ecrire(f, t[:j] + re.sub(r'^default: true', 'default: false', t[j:], count=1))
+remplacer('src/vs/platform/extensionManagement/node/extensionManagementService.ts', ('verifySignature = isBoolean(value) ? value : true;', 'verifySignature = isBoolean(value) ? value : false;'))
+
 # ---- 5. Paquets et installeurs ---------------------------------------------
 for f in ('build/lib/electron.ts', 'build/gulpfile.vscode.ts'):
     remplacer(f, ("'Microsoft Corporation'", f"'{EDITEUR}'"), ("'Copyright (C) 2026 Microsoft. All rights reserved'", "'Copyright (c) Microsoft Corporation (Code - OSS, MIT) and Etabli contributors'"))

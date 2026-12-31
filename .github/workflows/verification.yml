@@ -27,7 +27,7 @@ jobs:
           npm install --prefix "$env:RUNNER_TEMP\pw" playwright-core@1 --no-audit --no-fund
       - name: Vérifier
         env: { PLAYWRIGHT_DIR: '${{ runner.temp }}\pw' }
-        run: ./marque/verifier.ps1 -Dossier "$env:RUNNER_TEMP\Etabli" -Sortie captures
+        run: ./marque/verifier.ps1 -Dossier "$env:RUNNER_TEMP\Etabli" -Sortie captures -SansSignature
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: captures, path: captures/ }
