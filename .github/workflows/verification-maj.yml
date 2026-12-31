@@ -1,0 +1,25 @@
+# Rejoue la mise à jour automatique avec un installeur déjà compilé.
+name: Vérifier la mise à jour automatique
+on:
+  workflow_dispatch:
+    inputs:
+      compilation:
+        description: Numéro de la compilation « Installeur Windows »
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verifier:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: marque }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: etabli-windows-x64, path: livraison, run-id: '${{ inputs.compilation }}', github-token: '${{ github.token }}' }
+      - name: Jouer une vraie mise à jour automatique
+        run: node marque/tester-maj.mjs (Get-ChildItem livraison/*.exe).FullName

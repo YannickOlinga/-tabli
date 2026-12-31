@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 
 const setup = process.argv[2], pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const dossier = join(process.env.LOCALAPPDATA, 'Programs', 'Etabli'), app = join(dossier, 'resources', 'app'), PORT = 8099;
-const args = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode'];
+// Windows retient le dossier de la dernière installation : on impose donc le dossier habituel.
+const args = [`/DIR=${dossier}`, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode'];
 if (spawnSync(setup, args, { stdio: 'inherit' }).status !== 0) throw new Error('Installation impossible');
 const lire = (f) => JSON.parse(readFileSync(join(app, f), 'utf8'));
 const commit = lire('product.json').commit, version = lire('package.json').version, adresse = lire('product.json').updateUrl;

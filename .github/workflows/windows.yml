@@ -101,10 +101,6 @@ jobs:
           $env:PLAYWRIGHT_DIR = "$env:RUNNER_TEMP\outils"
           ./marque/verifier.ps1 -Dossier "$env:RUNNER_TEMP\Etabli" -Sortie captures
 
-      - name: Jouer une vraie mise à jour automatique
-        timeout-minutes: 20
-        run: node marque/tester-maj.mjs (Get-ChildItem livraison/*.exe).FullName
-
       - name: Déposer les captures sur la branche « captures »
         run: |
           Set-Location captures
@@ -118,6 +114,10 @@ jobs:
           path: livraison/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Jouer une vraie mise à jour automatique
+        timeout-minutes: 20
+        run: node marque/tester-maj.mjs (Get-ChildItem livraison/*.exe).FullName
 
       - name: Publier la Release
         if: startsWith(github.ref, 'refs/tags/v')
